@@ -1511,7 +1511,7 @@ const CHAMPAGNE_MAP = {
   65000:  { name: 'ドンペリ',   cost: 22000 },
   150000: { name: 'アルマンド', cost: 55000 },
 };
-const DEFAULT_STAFF = ['ないと','ながよ','ひたち','かも','ろく','ちな','ぽこ','がく','あやね','あず','とも','ひかる','けんと','なつみ','かにちゃん'];
+const DEFAULT_STAFF = ['ないと','ながよ','ひたち','かも','ろく','ちな','ぽこ','がく','あやね','あず','とも','ひかる','けんと','なつみ','かに','ゲスト'];
 const CHAMP_PRICE = 500; // チャージ単価
 
 // ============================================================
@@ -1801,12 +1801,22 @@ let charts = { hour: null, day: null, month: null };
 // ============================================================
 function initApp() {
   // スタッフ移行
-  const removeStaff = ['しまだ','つばさ'];
-  const addStaff = ['とも','ひかる','けんと','なつみ','かにちゃん'];
+  const removeStaff = ['しまだ','つばさ','しば'];
+  const addStaff = ['とも','ひかる','けんと','なつみ','かに','ゲスト'];
   let migrated = false;
   const before = DB.staff.length;
   DB.staff = DB.staff.filter(s => !removeStaff.includes(s));
   addStaff.forEach(s => { if (!DB.staff.includes(s)) { DB.staff.push(s); migrated = true; } });
+  // かにちゃん → かに リネーム（勤務履歴・清算データも更新）
+  if (DB.staff.includes('かにちゃん') && !DB.staff.includes('かに')) {
+    DB.staff = DB.staff.map(s => s === 'かにちゃん' ? 'かに' : s);
+    DB.sales.forEach(s => { if (s.staff === 'かにちゃん') { s.staff = 'かに'; } });
+    DB.settlements.forEach(r => {
+      if (r.names) r.names = r.names.map(n => n === 'かにちゃん' ? 'かに' : n);
+      if (r.staffB === 'かにちゃん') r.staffB = 'かに';
+    });
+    migrated = true;
+  }
   if (migrated || DB.staff.length !== before) saveDB();
 
   const now = new Date();
@@ -2202,9 +2212,11 @@ function renderOrderModal() {
   // If staff not in session names, fallback to full list
   const staffList = staffToShow.length ? staffToShow : DB.staff;
   if (!staffList.includes(c.staffName) && staffList.length) c.staffName = staffList[0];
-  document.getElementById('staff-chips').innerHTML = staffList.map(s =>
-    `<button class="chip ${s===c.staffName?'selected':''}" onclick="selectStaff('${s}')">${s}</button>`
-  ).join('');
+  document.getElementById('staff-chips').innerHTML = staffList.map(s => {
+    const isSel = s === 'ゲスト' ? (c.staffName === 'ゲスト' || (c.staffName || '').startsWith('ゲスト:')) : s === c.staffName;
+    return `<button class="chip ${isSel?'selected':''}" onclick="selectStaff('${s}')">${s}</button>`;
+  }).join('') +
+  `<div id="guest-name-row" style="display:${(c.staffName==='ゲスト'||(c.staffName||'').startsWith('ゲスト:'))?'block':'none'};margin-top:8px;width:100%"><input id="guest-name-input" type="text" placeholder="ゲストの名前" value="${(c.staffName||'').startsWith('ゲスト:')?c.staffName.slice(4):''}" style="width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;font-size:14px;color:var(--text);" oninput="updateGuestName(this.value)"></div>`;
   // Migration: old chargeCount=0 records → chargeExempt
   if (c.chargeCount === 0 && c.chargeExempt === undefined) { c.chargeExempt = true; saveDB(); }
   const isExempt = !!c.chargeExempt;
@@ -2243,7 +2255,22 @@ function selectStaff(name) {
   if (!c) return;
   c.staffName = name; saveDB();
   document.getElementById('om-cust-staff').textContent = name;
-  document.querySelectorAll('#staff-chips .chip').forEach(el => el.classList.toggle('selected', el.textContent === name));
+  document.querySelectorAll('#staff-chips .chip').forEach(el => el.classList.toggle('selected', el.textContent === name || (name === 'ゲスト' && el.textContent === 'ゲスト')));
+  const guestRow = document.getElementById('guest-name-row');
+  if (guestRow) {
+    if (name === 'ゲスト') {
+      guestRow.style.display = 'block';
+      const inp = document.getElementById('guest-name-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+    } else { guestRow.style.display = 'none'; }
+  }
+}
+function updateGuestName(val) {
+  const c = DB.customers.find(x => x.id === activeCustomerId);
+  if (!c) return;
+  const displayName = val.trim() ? 'ゲスト:' + val.trim() : 'ゲスト';
+  c.staffName = displayName; saveDB();
+  document.getElementById('om-cust-staff').textContent = displayName;
 }
 function selectCharge(val) {
   const c = DB.customers.find(x => x.id === activeCustomerId);
