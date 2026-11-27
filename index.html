@@ -2216,7 +2216,15 @@ function renderOrderModal() {
     const isSel = s === 'ゲスト' ? (c.staffName === 'ゲスト' || (c.staffName || '').startsWith('ゲスト:')) : s === c.staffName;
     return `<button class="chip ${isSel?'selected':''}" onclick="selectStaff('${s}')">${s}</button>`;
   }).join('') +
-  `<div id="guest-name-row" style="display:${(c.staffName==='ゲスト'||(c.staffName||'').startsWith('ゲスト:'))?'block':'none'};margin-top:8px;width:100%"><input id="guest-name-input" type="text" placeholder="ゲストの名前" value="${(c.staffName||'').startsWith('ゲスト:')?c.staffName.slice(4):''}" style="width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;font-size:14px;color:var(--text);" oninput="updateGuestName(this.value)"></div>`;
+  `<div id="guest-name-row" style="display:none;margin-top:8px;width:100%"><input id="guest-name-input" type="text" placeholder="ゲストの名前" style="width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;font-size:14px;color:var(--text);" oninput="updateGuestName(this.value)"></div>`;
+  const _gRow = document.getElementById('guest-name-row');
+  if (_gRow) {
+    if (c.staffName === 'ゲスト' || (c.staffName || '').startsWith('ゲスト:')) {
+      _gRow.style.display = 'block';
+      const _gInp = document.getElementById('guest-name-input');
+      if (_gInp) _gInp.value = (c.staffName || '').startsWith('ゲスト:') ? c.staffName.slice(4) : '';
+    }
+  }
   // Migration: old chargeCount=0 records → chargeExempt
   if (c.chargeCount === 0 && c.chargeExempt === undefined) { c.chargeExempt = true; saveDB(); }
   const isExempt = !!c.chargeExempt;
