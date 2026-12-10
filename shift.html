@@ -354,7 +354,7 @@ function wdOf(day) { return new Date(target.getFullYear(), target.getMonth(), da
 // ============================================================
 // INIT / FIREBASE
 // ============================================================
-const FALLBACK_STAFF = ['ないと','ながよ','ひたち','かも','ろく','ちな','ぽこ','がく','あやね','あず','とも','ひかる','けんと','なつみ','かにちゃん'];
+const FALLBACK_STAFF = ['ないと','ながよ','ひたち','かも','ろく','ちな','ぽこ','がく','あず','とも','ひかる','けんと','なつみ','かに'];
 let staffLoaded = false;
 function init() {
   DB.ref('bar_data/staff').on('value', s => {
